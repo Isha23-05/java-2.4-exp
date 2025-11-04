@@ -1,0 +1,355 @@
+import java.sql.*;
+import java.util.*;
+
+// ------------------------------
+// JDBC MINI PROJECT (All in One)
+// ------------------------------
+public class JDBCMiniProject {
+
+    // MySQL Connection Details
+    static final String URL = "jdbc:mysql://localhost:3306/companydb";
+    static final String USER = "root";      // change if needed
+    static final String PASSWORD = "root";  // change if needed
+
+    // Main Method
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+            Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
+            conn.setAutoCommit(false);
+
+            while (true) {
+                System.out.println("\n===== JDBC MINI PROJECT MENU =====");
+                System.out.println("1. View Employee Table (Part A)");
+                System.out.println("2. Product CRUD Operations (Part B)");
+                System.out.println("3. Student Management (Part C)");
+                System.out.println("4. Exit");
+                System.out.print("Enter your choice: ");
+                int choice = sc.nextInt();
+
+                switch (choice) {
+                    case 1:
+                        viewEmployees(conn);
+                        break;
+                    case 2:
+                        productMenu(conn, sc);
+                        break;
+                    case 3:
+                        studentMenu(conn, sc);
+                        break;
+                    case 4:
+                        System.out.println("Exiting program...");
+                        conn.close();
+                        sc.close();
+                        return;
+                    default:
+                        System.out.println("Invalid choice! Try again.");
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    // -----------------------------
+    // PART A: Fetch Employee Data
+    // -----------------------------
+    static void viewEmployees(Connection conn) {
+        try {
+            Statement stmt = conn.createStatement();
+            ResultSet rs = stmt.executeQuery("SELECT EmpID, Name, Salary FROM Employee");
+            System.out.println("\nEmpID\tName\t\tSalary");
+            System.out.println("----------------------------------");
+            while (rs.next()) {
+                System.out.println(rs.getInt("EmpID") + "\t" +
+                                   rs.getString("Name") + "\t\t" +
+                                   rs.getDouble("Salary"));
+            }
+            rs.close();
+            stmt.close();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
+    // -----------------------------
+    // PART B: Product CRUD Menu
+    // -----------------------------
+    static void productMenu(Connection conn, Scanner sc) {
+        while (true) {
+            System.out.println("\n--- PRODUCT CRUD MENU ---");
+            System.out.println("1. Add Product");
+            System.out.println("2. View Products");
+            System.out.println("3. Update Product");
+            System.out.println("4. Delete Product");
+            System.out.println("5. Back to Main Menu");
+            System.out.print("Enter your choice: ");
+            int ch = sc.nextInt();
+
+            switch (ch) {
+                case 1:
+                    addProduct(conn, sc);
+                    break;
+                case 2:
+                    viewProducts(conn);
+                    break;
+                case 3:
+                    updateProduct(conn, sc);
+                    break;
+                case 4:
+                    deleteProduct(conn, sc);
+                    break;
+                case 5:
+                    return;
+                default:
+                    System.out.println("Invalid choice!");
+            }
+        }
+    }
+
+    // Add Product
+    static void addProduct(Connection conn, Scanner sc) {
+        try {
+            System.out.print("Enter Product Name: ");
+            String name = sc.next();
+            System.out.print("Enter Price: ");
+            double price = sc.nextDouble();
+            System.out.print("Enter Quantity: ");
+            int qty = sc.nextInt();
+
+            String sql = "INSERT INTO Product(ProductName, Price, Quantity) VALUES (?, ?, ?)";
+            PreparedStatement ps = conn.prepareStatement(sql);
+            ps.setString(1, name);
+            ps.setDouble(2, price);
+            ps.setInt(3, qty);
+            ps.executeUpdate();
+            conn.commit();
+            System.out.println("✅ Product added successfully!");
+        } catch (SQLException e) {
+            try { conn.rollback(); } catch (SQLException ex) {}
+            e.printStackTrace();
+        }
+    }
+
+    // View Products
+    static void viewProducts(Connection conn) {
+        try {
+            String sql = "SELECT * FROM Product";
+            PreparedStatement ps = conn.prepareStatement(sql);
+            ResultSet rs = ps.executeQuery();
+            System.out.println("\nProductID\tName\tPrice\tQuantity");
+            System.out.println("---------------------------------------------");
+            while (rs.next()) {
+                System.out.println(rs.getInt("ProductID") + "\t\t" +
+                                   rs.getString("ProductName") + "\t" +
+                                   rs.getDouble("Price") + "\t" +
+                                   rs.getInt("Quantity"));
+            }
+            rs.close();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
+    // Update Product
+    static void updateProduct(Connection conn, Scanner sc) {
+        try {
+            System.out.print("Enter Product ID to update: ");
+            int id = sc.nextInt();
+            System.out.print("Enter new Price: ");
+            double price = sc.nextDouble();
+            System.out.print("Enter new Quantity: ");
+            int qty = sc.nextInt();
+
+            String sql = "UPDATE Product SET Price=?, Quantity=? WHERE ProductID=?";
+            PreparedStatement ps = conn.prepareStatement(sql);
+            ps.setDouble(1, price);
+            ps.setInt(2, qty);
+            ps.setInt(3, id);
+            int rows = ps.executeUpdate();
+            if (rows > 0) {
+                conn.commit();
+                System.out.println("✅ Product updated successfully!");
+            } else {
+                System.out.println("⚠️ Product not found!");
+            }
+        } catch (SQLException e) {
+            try { conn.rollback(); } catch (SQLException ex) {}
+            e.printStackTrace();
+        }
+    }
+
+    // Delete Product
+    static void deleteProduct(Connection conn, Scanner sc) {
+        try {
+            System.out.print("Enter Product ID to delete: ");
+            int id = sc.nextInt();
+
+            String sql = "DELETE FROM Product WHERE ProductID=?";
+            PreparedStatement ps = conn.prepareStatement(sql);
+            ps.setInt(1, id);
+            int rows = ps.executeUpdate();
+            if (rows > 0) {
+                conn.commit();
+                System.out.println("✅ Product deleted successfully!");
+            } else {
+                System.out.println("⚠️ Product not found!");
+            }
+        } catch (SQLException e) {
+            try { conn.rollback(); } catch (SQLException ex) {}
+            e.printStackTrace();
+        }
+    }
+
+    // -----------------------------
+    // PART C: Student Management
+    // -----------------------------
+    static void studentMenu(Connection conn, Scanner sc) {
+        while (true) {
+            System.out.println("\n--- STUDENT MANAGEMENT MENU ---");
+            System.out.println("1. Add Student");
+            System.out.println("2. View All Students");
+            System.out.println("3. Update Marks");
+            System.out.println("4. Delete Student");
+            System.out.println("5. Back to Main Menu");
+            System.out.print("Enter choice: ");
+            int ch = sc.nextInt();
+
+            switch (ch) {
+                case 1:
+                    addStudent(conn, sc);
+                    break;
+                case 2:
+                    viewStudents(conn);
+                    break;
+                case 3:
+                    updateStudentMarks(conn, sc);
+                    break;
+                case 4:
+                    deleteStudent(conn, sc);
+                    break;
+                case 5:
+                    return;
+                default:
+                    System.out.println("Invalid choice!");
+            }
+        }
+    }
+
+    // Add Student
+    static void addStudent(Connection conn, Scanner sc) {
+        try {
+            System.out.print("Enter Name: ");
+            String name = sc.next();
+            System.out.print("Enter Department: ");
+            String dept = sc.next();
+            System.out.print("Enter Marks: ");
+            double marks = sc.nextDouble();
+
+            String sql = "INSERT INTO Student(Name, Department, Marks) VALUES (?, ?, ?)";
+            PreparedStatement ps = conn.prepareStatement(sql);
+            ps.setString(1, name);
+            ps.setString(2, dept);
+            ps.setDouble(3, marks);
+            ps.executeUpdate();
+            conn.commit();
+            System.out.println("✅ Student added successfully!");
+        } catch (SQLException e) {
+            try { conn.rollback(); } catch (SQLException ex) {}
+            e.printStackTrace();
+        }
+    }
+
+    // View Students
+    static void viewStudents(Connection conn) {
+        try {
+            String sql = "SELECT * FROM Student";
+            PreparedStatement ps = conn.prepareStatement(sql);
+            ResultSet rs = ps.executeQuery();
+            System.out.println("\nID\tName\tDepartment\tMarks");
+            System.out.println("--------------------------------------");
+            while (rs.next()) {
+                System.out.println(rs.getInt("StudentID") + "\t" +
+                                   rs.getString("Name") + "\t" +
+                                   rs.getString("Department") + "\t" +
+                                   rs.getDouble("Marks"));
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
+    // Update Marks
+    static void updateStudentMarks(Connection conn, Scanner sc) {
+        try {
+            System.out.print("Enter Student ID to update: ");
+            int id = sc.nextInt();
+            System.out.print("Enter new Marks: ");
+            double marks = sc.nextDouble();
+
+            String sql = "UPDATE Student SET Marks=? WHERE StudentID=?";
+            PreparedStatement ps = conn.prepareStatement(sql);
+            ps.setDouble(1, marks);
+            ps.setInt(2, id);
+            int rows = ps.executeUpdate();
+            if (rows > 0) {
+                conn.commit();
+                System.out.println("✅ Marks updated successfully!");
+            } else {
+                System.out.println("⚠️ Student not found!");
+            }
+        } catch (SQLException e) {
+            try { conn.rollback(); } catch (SQLException ex) {}
+            e.printStackTrace();
+        }
+    }
+
+    // Delete Student
+    static void deleteStudent(Connection conn, Scanner sc) {
+        try {
+            System.out.print("Enter Student ID to delete: ");
+            int id = sc.nextInt();
+
+            String sql = "DELETE FROM Student WHERE StudentID=?";
+            PreparedStatement ps = conn.prepareStatement(sql);
+            ps.setInt(1, id);
+            int rows = ps.executeUpdate();
+            if (rows > 0) {
+                conn.commit();
+                System.out.println("✅ Student deleted successfully!");
+            } else {
+                System.out.println("⚠️ Student not found!");
+            }
+        } catch (SQLException e) {
+            try { conn.rollback(); } catch (SQLException ex) {}
+            e.printStackTrace();
+        }
+    }
+}
+CREATE DATABASE companydb;
+USE companydb;
+
+CREATE TABLE Employee (
+    EmpID INT PRIMARY KEY AUTO_INCREMENT,
+    Name VARCHAR(50),
+    Salary DOUBLE
+);
+
+CREATE TABLE Product (
+    ProductID INT PRIMARY KEY AUTO_INCREMENT,
+    ProductName VARCHAR(50),
+    Price DOUBLE,
+    Quantity INT
+);
+
+CREATE TABLE Student (
+    StudentID INT PRIMARY KEY AUTO_INCREMENT,
+    Name VARCHAR(50),
+    Department VARCHAR(50),
+    Marks DOUBLE
+);
+
+
+
+
